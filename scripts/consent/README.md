@@ -174,7 +174,7 @@ Before a site switches to the script, check the live file. No site switches befo
 
 A push to master reaches every site that loads the script, so each change goes:
 
-1. Run `pnpm test` and `pnpm test:browser`, and see both pass.
+1. Run `pnpm test` and `pnpm test:browser`, and see both pass. The pull request's Consent tests check runs both again on GitHub.
 2. Merge it into master through a pull request.
 3. Once the GitHub Pages deployment has finished, purge the file from Cloudflare's cache.
 4. On master, pulled up to date, run `pnpm check:live`. It fetches the live file and compares it with `v1/consent.js`; it ends with "The live file matches v1/consent.js" only when they are the same.
