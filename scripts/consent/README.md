@@ -23,6 +23,8 @@ So every tag besides this one goes into Tag Manager or is held (see Scripts that
 
 Leave the tag without an `integrity` attribute. The file changes in place with each release, so a hash in the tag would stop matching at the next release and the browser would refuse to run the script.
 
+Leave out `crossorigin` and `type="module"` too. Either makes the browser fetch the file without cookies, so it ignores the region cookie that comes with the file (see The region cookie), and a visitor with no region cookie yet from another centiment.co page gets the opt-in rules. `type="module"` also hides the tag from the script, so `data-gtm` and `data-banner` have no effect.
+
 While the banner shows, the script sets two properties on the `html` element:
 
 | Property | Set on | For |
@@ -159,7 +161,14 @@ Without the cookie, or with a value that is not a region code, the page gets the
 
 - on a page outside centiment.co, which cannot read the cookie;
 - on an http page, which cannot read a `Secure` cookie;
-- on a page that runs a copy of the file the browser kept past the cookie's hour, since that copy brings no new cookie. Keep the file's browser cache time under an hour, with a Cache Rule on its path, and the cookie on Cloudflare's 304 responses for the file too. Without that Cache Rule, files on this host are served with `Cache-Control: max-age=14400`, a 4-hour browser cache.
+- on a page reopened with Back or Forward more than an hour after the file was last fetched, when the browser loads the page again rather than restoring it from its back/forward cache, since Chrome and Firefox then reuse their copy of the file without asking the server, whatever its cache time;
+- on a page loaded after the browser cleared its cookies but kept the file, as a setting that clears cookies on exit does;
+- on a page that runs a copy of the file the browser kept past the cookie's hour, since that copy brings no new cookie. Keep the file's browser cache time at an hour or less, with a Cache Rule on its path, and the cookie on Cloudflare's 304 responses for the file too. Without that Cache Rule, files on this host are served with `Cache-Control: max-age=14400`, a 4-hour browser cache.
+
+Before a site switches to the script, check the live file. No site switches before both checks pass:
+
+1. `curl -sI https://assets.centiment.co/scripts/consent/v1/consent.js` shows `set-cookie: ce_consent_region=` and a `cache-control` max-age of 3600 or less.
+2. The same request with `-H 'If-None-Match: <the etag from step 1, quotes included>'` answers 304 and still shows `set-cookie: ce_consent_region=`.
 
 ## Releasing a change
 

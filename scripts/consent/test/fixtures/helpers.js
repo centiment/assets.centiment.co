@@ -214,7 +214,7 @@ export const Cookies = {
         path: "/",
     }),
 
-    createRegionCookie: ({ region, secure = true }) => ({ name: RegionCookieName, value: region, domain: ".centiment.co", path: "/", secure, sameSite: "Lax" }),
+    createRegionCookie: ({ region }) => ({ name: RegionCookieName, value: region, domain: ".centiment.co", path: "/", secure: true, sameSite: "Lax" }),
 
     getTracking: (host = "www.centiment.co") => [
         { name: "_ga", value: "GA1.1.123.456", domain: ".centiment.co", path: "/" },

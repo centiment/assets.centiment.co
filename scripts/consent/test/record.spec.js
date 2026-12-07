@@ -158,18 +158,14 @@ test.describe("GPC over a stored choice", () => {
         [...AnalyticsCookies, LoginCookie].forEach((name) => expect(names, name).toContain(name));
     });
 
-    test("an http page that cannot see a Secure choice cookie leaves the advertising cookies alone", async ({ page, context }) => {
+    test("an http page cannot see the Secure region and choice cookies, so it gets the opt-in rules, ignores GPC and leaves the advertising cookies alone", async ({ page, context }) => {
         await Page.withGpc(page);
-        await context.addCookies([
-            ...Cookies.getTracking(),
-            { ...Cookies.createChoiceCookie({ method: "panel", region: "US-CA", gpc: true }), secure: true },
-            Cookies.createRegionCookie({ region: "US-CA", secure: false }),
-        ]);
-        await page.goto(Page.getUrl({ region: NoRegionCookie, https: false }));
+        await context.addCookies([...Cookies.getTracking(), { ...Cookies.createChoiceCookie({ method: "panel", region: "US-CA", gpc: true }), secure: true }]);
+        await page.goto(Page.getUrl({ region: "US-CA", https: false }));
 
         const names = await Cookies.getNames(context);
 
-        expect(await Consent.get(page)).toMatchObject({ advertising: false, gpc: true });
+        expect(await Consent.get(page)).toMatchObject({ rules: "opt-in", region: null, advertising: false, gpc: false });
         AdvertisingCookies.forEach((name) => expect(names, name).toContain(name));
     });
 

@@ -9,7 +9,7 @@
 
 import { test as base, expect } from "@playwright/test";
 import { Cookies } from "./helpers.js";
-import { FixtureHosts, getFixturePage, getHeldScript, NoRegionCookie, ScriptUrl, TagManagerHost, TagManagerStub } from "./site.js";
+import { FixtureHosts, getFixturePage, getHeldScript, NoRegionCookie, RegionCookieName, ScriptUrl, TagManagerHost, TagManagerStub } from "./site.js";
 import { getScriptSource } from "./source.js";
 
 export { expect };
@@ -17,8 +17,9 @@ export { expect };
 const HeldDelayMs = 150;
 
 // Cloudflare sets the region cookie on consent.js's own response. A response Playwright fulfills can leave WebKit reading the value from
-// before it on a later page in the same tab, so the fixture sets the cookie as the page loads; regions.spec.js covers the response itself.
-const setRegionCookie = ({ context, region }) => (region === NoRegionCookie ? Promise.resolve() : context.addCookies([Cookies.createRegionCookie({ region })]));
+// before it on a later page in the same tab, so the fixture sets or clears the cookie as the page loads; regions.spec.js covers the response itself.
+const setRegionCookie = ({ context, region }) =>
+    region === NoRegionCookie ? context.clearCookies({ name: RegionCookieName }) : context.addCookies([Cookies.createRegionCookie({ region })]);
 
 const getFixtureResponse = async ({ context, url }) => {
     if (url.href.startsWith(ScriptUrl)) return { contentType: "application/javascript", body: getScriptSource(url.searchParams.get("preconsent")) };
