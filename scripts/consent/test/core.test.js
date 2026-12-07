@@ -10,31 +10,39 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { core, createConsent, createRecord, googleHeldCore, MalformedRecords, NewerPolicyVersion, OlderPolicyVersion, PolicyVersion, resolve } from "./fixtures/core.js";
-import { GpcIgnoredRegions, GpcRegions, OptInRegions, OptOutRegions, UnplacedRegions } from "./fixtures/region-lists.js";
+import { GpcIgnoredRegions, GpcRegions, NoRegionValues, OptInRegions, OptOutRegions, UnplacedRegions } from "./fixtures/region-lists.js";
 
 const OptInStart = { rules: "opt-in", gpc: false, decided: false, refused: false, choice: { analytics: false, advertising: false }, needsGpcRecord: false, hasValidRecord: false };
 const OptOutStart = { rules: "opt-out", gpc: false, decided: false, refused: false, choice: { analytics: true, advertising: true }, needsGpcRecord: false, hasValidRecord: false };
 
 describe("Region.parse", () => {
-    it("reads the region the Worker placed", () => {
+    it("reads the region in the region cookie", () => {
         assert.deepEqual(core.Region.parse("US-CA"), { code: "US-CA", country: "US", state: "CA" });
         assert.deepEqual(core.Region.parse("DE"), { code: "DE", country: "DE", state: null });
         assert.deepEqual(core.Region.parse("AU-NSW"), { code: "AU-NSW", country: "AU", state: "NSW" });
     });
 
-    it("reads the untouched placeholder as no region, because the Worker did not run", () => {
-        assert.equal(core.Region.parse("__CENTIMENT_CONSENT_REGION__"), null);
+    it("reads the cookie's value in any case and without a trailing -", () => {
+        assert.deepEqual(core.Region.parse("us-ca"), { code: "US-CA", country: "US", state: "CA" });
+        assert.deepEqual(core.Region.parse("FR-"), { code: "FR", country: "FR", state: null });
+        assert.deepEqual(core.Region.parse("us-"), { code: "US", country: "US", state: null });
     });
 
-    it("reads Cloudflare's unknowns and anything malformed as XX", () => {
-        for (const value of [...UnplacedRegions, "USA", "DE;ALERT(1)"]) {
+    it("reads no cookie, and a value that is not a region code, as no region", () => {
+        for (const value of [null, ...NoRegionValues, "DE;ALERT(1)"]) {
+            assert.equal(core.Region.parse(value), null, String(value));
+        }
+    });
+
+    it("reads Cloudflare's unknowns as XX", () => {
+        for (const value of UnplacedRegions) {
             assert.deepEqual(core.Region.parse(value), { code: "XX", country: "XX", state: null }, value);
         }
     });
 });
 
 describe("Region.getRules", () => {
-    it("gives the opt-in rules to every opt-in region and to a page where the Worker did not run", () => {
+    it("gives the opt-in rules to every opt-in region and to a page with no region cookie", () => {
         OptInRegions.forEach((code) => assert.equal(core.Region.getRules(core.Region.parse(code)), "opt-in", code));
         assert.equal(core.Region.getRules(null), "opt-in");
     });
@@ -53,7 +61,7 @@ describe("Region.isGpcState", () => {
 });
 
 describe("Consent.resolve", () => {
-    it("starts an undecided visitor at nothing allowed in an opt-in region and when the Worker did not run", () => {
+    it("starts an undecided visitor at nothing allowed in an opt-in region and with no region cookie", () => {
         for (const region of ["DE", null]) {
             assert.deepEqual(resolve({ region, gpcSignal: true }), OptInStart, String(region));
         }
@@ -97,7 +105,7 @@ describe("Consent.resolve", () => {
         assert.equal(resolve({ region: "DE", record: createRecord({ method: "banner", region: "US-CA" }) }).decided, true);
     });
 
-    it("keeps a US visitor's panel choice on a page where the Worker did not run, so an outage does not ask them again", () => {
+    it("keeps a US visitor's panel choice on a page with no region cookie, so an outage does not ask them again", () => {
         assert.deepEqual(resolve({ region: null, record: createRecord({ method: "panel", region: "US-NY" }) }), { ...OptInStart, hasValidRecord: true, decided: true, choice: { analytics: true, advertising: true } });
     });
 
@@ -125,7 +133,7 @@ describe("Consent.resolve", () => {
         assert.deepEqual(resolve({ region: "US-CA", record: createRecord({ method: "panel", analytics: false, advertising: false, region: "US-CA", gpc: true }), gpcSignal: true }), { ...OptOutStart, hasValidRecord: true, gpc: true, decided: true, refused: true, choice: { analytics: false, advertising: false } });
     });
 
-    it("treats Analytics off plus GPC's advertising off as a refusal in the GPC states, also where the Worker did not run", () => {
+    it("treats Analytics off plus GPC's advertising off as a refusal in the GPC states, also with no region cookie", () => {
         const analyticsOff = createRecord({ method: "panel", analytics: false, advertising: true, region: "US-CA" });
         const gpcBothOff = createRecord({ method: "gpc", analytics: false, advertising: false, region: "US-CA", gpc: true });
 
@@ -158,7 +166,7 @@ describe("Consent.resolve", () => {
         assert.equal(resolve({ region: "US-CA", record: createRecord({ method: "panel", advertising: false, region: "US-CA" }), gpcSignal: true }).needsGpcRecord, false);
     });
 
-    it("lets the record's stored region decide GPC when the Worker did not run, and writes nothing under the opt-in rules", () => {
+    it("lets the record's stored region decide GPC with no region cookie, and writes nothing under the opt-in rules", () => {
         assert.deepEqual(resolve({ region: null, record: createRecord({ region: "US-CA" }), gpcSignal: true }), { ...OptInStart, hasValidRecord: true, gpc: true, decided: true, choice: { analytics: true, advertising: false } });
         assert.deepEqual(resolve({ region: null, record: createRecord({ region: "DE" }), gpcSignal: true }).choice, { analytics: true, advertising: true });
         assert.deepEqual(resolve({ region: null, record: createRecord({ region: null }), gpcSignal: true }).choice, { analytics: true, advertising: true });
@@ -178,7 +186,7 @@ describe("Consent.resolve", () => {
         assert.equal(resolve({ region: "DE", record: createRecord({ region: "US-CA" }), gpcSignal: true }).gpc, false);
     });
 
-    it("lets the region of a gpc record or an older policy's record, which do not apply there, decide GPC when the Worker did not run", () => {
+    it("lets the region of a gpc record or an older policy's record, which do not apply there, decide GPC with no region cookie", () => {
         const gpcRecord = createRecord({ method: "gpc", advertising: false, region: "US-CA", gpc: true });
 
         assert.deepEqual(resolve({ region: null, record: gpcRecord, gpcSignal: true }), { ...OptInStart, gpc: true });

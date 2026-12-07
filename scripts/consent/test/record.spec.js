@@ -21,6 +21,7 @@ import {
     Held,
     LoginCookie,
     MalformedRecords,
+    NoRegionCookie,
     OlderPolicyVersion,
     Page,
     Panel,
@@ -28,7 +29,6 @@ import {
     SurveyHost,
     test,
     UsPage,
-    WorkerDidNotRun,
     YearSeconds,
 } from "./fixtures/index.js";
 
@@ -67,24 +67,24 @@ test.describe("the stored record", () => {
         }
     });
 
-    test("when the Worker did not run, the record's stored region decides GPC", async ({ page, context }) => {
+    test("with no region cookie, the record's stored region decides GPC", async ({ page, context }) => {
         await Page.withGpc(page);
         await context.addCookies([Cookies.createChoiceCookie({ region: "US-CA" })]);
-        await page.goto(Page.getUrl({ region: WorkerDidNotRun }));
+        await page.goto(Page.getUrl({ region: NoRegionCookie }));
 
         expect(await Consent.get(page)).toMatchObject({ analytics: true, advertising: false, gpc: true, region: null });
     });
 
-    test("when the Worker did not run, a choice saved there keeps the stored region", async ({ page, context }) => {
+    test("with no region cookie, a choice saved there keeps the stored region", async ({ page, context }) => {
         await Page.withGpc(page);
         await context.addCookies([Cookies.createChoiceCookie({ region: "US-CA" })]);
-        await page.goto(Page.getUrl({ region: WorkerDidNotRun }));
+        await page.goto(Page.getUrl({ region: NoRegionCookie }));
         await Panel.save(page, { advertising: false });
 
         expect((await Cookies.getChoiceCookie(context)).value).toMatch(/\.panel\.10\.US-CA\.1$/);
     });
 
-    test("where the Worker placed a region, a saved choice stores that fresh region", async ({ page, context }) => {
+    test("where the region cookie names a region, a saved choice stores that fresh region", async ({ page, context }) => {
         await context.addCookies([Cookies.createChoiceCookie({ policy: OlderPolicyVersion, region: "US-CA" })]);
         await page.goto(EuPage);
         await Banner.get(page).getByRole("button", { name: "Accept all" }).click();
@@ -110,10 +110,10 @@ test.describe("the stored record", () => {
         expect((await Cookies.getChoiceCookie(context)).value).toMatch(/\.gpc\.10\.US-CA\.1$/);
     });
 
-    test("when the Worker did not run, Accept all in the banner leaves advertising off for a GPC visitor stored in a GPC state", async ({ page, context }) => {
+    test("with no region cookie, Accept all in the banner leaves advertising off for a GPC visitor stored in a GPC state", async ({ page, context }) => {
         await Page.withGpc(page);
         await context.addCookies([Cookies.createChoiceCookie({ method: "gpc", advertising: false, region: "US-CA", gpc: true })]);
-        await page.goto(Page.getUrl({ region: WorkerDidNotRun }));
+        await page.goto(Page.getUrl({ region: NoRegionCookie }));
         await Banner.get(page).getByRole("button", { name: "Accept all" }).click();
 
         expect(await Consent.get(page)).toMatchObject({ analytics: true, advertising: false, decided: true, gpc: true });
@@ -160,8 +160,12 @@ test.describe("GPC over a stored choice", () => {
 
     test("an http page that cannot see a Secure choice cookie leaves the advertising cookies alone", async ({ page, context }) => {
         await Page.withGpc(page);
-        await context.addCookies([...Cookies.getTracking(), { ...Cookies.createChoiceCookie({ method: "panel", region: "US-CA", gpc: true }), secure: true }]);
-        await page.goto(Page.getUrl({ region: "US-CA", https: false }));
+        await context.addCookies([
+            ...Cookies.getTracking(),
+            { ...Cookies.createChoiceCookie({ method: "panel", region: "US-CA", gpc: true }), secure: true },
+            Cookies.createRegionCookie({ region: "US-CA", secure: false }),
+        ]);
+        await page.goto(Page.getUrl({ region: NoRegionCookie, https: false }));
 
         const names = await Cookies.getNames(context);
 
@@ -268,7 +272,7 @@ test.describe("the choice cookie", () => {
     });
 
     test("on a host outside centiment.co it is host-only", async ({ page, context }) => {
-        await page.goto(Page.getUrl({ region: "DE", host: SurveyHost }));
+        await page.goto(Page.getUrl({ region: NoRegionCookie, host: SurveyHost }));
         await page.getByRole("button", { name: "Accept all" }).click();
 
         expect(await Cookies.getChoiceCookie(context)).toMatchObject({ domain: SurveyHost });

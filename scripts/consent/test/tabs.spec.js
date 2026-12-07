@@ -17,12 +17,12 @@ import {
     expect,
     Google,
     Held,
+    NoRegionCookie,
     Page,
     Panel,
     PolicyVersion,
     test,
     UsPage,
-    WorkerDidNotRun,
 } from "./fixtures/index.js";
 
 test.describe("without cookieStore, as on an http page or an older browser, an open page catches up with a choice made elsewhere when the visitor comes back to it", () => {
@@ -115,10 +115,10 @@ test.describe("without cookieStore, as on an http page or an older browser, an o
         expect(await Consent.get(page)).toMatchObject({ analytics: false, advertising: false, decided: true });
     });
 
-    test("a change to GPC alone reaches the app, where the Worker did not run", async ({ page, context }) => {
+    test("a change to GPC alone reaches the app, with no region cookie", async ({ page, context }) => {
         await Page.withGpc(page);
         await context.addCookies([Cookies.createChoiceCookie({ method: "panel", region: "US-CA" })]);
-        await page.goto(Page.getUrl({ region: WorkerDidNotRun }));
+        await page.goto(Page.getUrl({ region: NoRegionCookie }));
         await Consent.recordChanges(page, "gpc");
         await context.addCookies([Cookies.createChoiceCookie({ method: "panel", analytics: true, advertising: false, region: "DE" })]);
         await Page.focusWindow(page);
@@ -127,8 +127,8 @@ test.describe("without cookieStore, as on an http page or an older browser, an o
         expect(await Consent.get(page)).toMatchObject({ analytics: true, advertising: false, decided: true, gpc: false });
     });
 
-    test("a refusal stored in a GPC state stops Google on an open page where the Worker did not run", async ({ page, context }) => {
-        await page.goto(Page.getUrl({ region: WorkerDidNotRun }));
+    test("a refusal stored in a GPC state stops Google on an open page with no region cookie", async ({ page, context }) => {
+        await page.goto(Page.getUrl({ region: NoRegionCookie }));
         await context.addCookies([Cookies.createChoiceCookie({ method: "gpc", analytics: false, advertising: false, region: "US-CA", gpc: true })]);
         await Page.focusWindow(page);
 

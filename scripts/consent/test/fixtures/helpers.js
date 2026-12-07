@@ -7,9 +7,8 @@
  *
  */
 
-import { ScriptUrl } from "../../../../workers/consent/test/fixtures.js";
 import { PolicyVersion, RecordId } from "./core.js";
-import { CookieName, FixtureHosts, TagManagerHost } from "./site.js";
+import { CookieName, FixtureHosts, RegionCookieName, ScriptUrl, TagManagerHost } from "./site.js";
 
 export const DaySeconds = 60 * 60 * 24;
 const MonthSeconds = DaySeconds * 30;
@@ -214,6 +213,8 @@ export const Cookies = {
         domain,
         path: "/",
     }),
+
+    createRegionCookie: ({ region, secure = true }) => ({ name: RegionCookieName, value: region, domain: ".centiment.co", path: "/", secure, sameSite: "Lax" }),
 
     getTracking: (host = "www.centiment.co") => [
         { name: "_ga", value: "GA1.1.123.456", domain: ".centiment.co", path: "/" },

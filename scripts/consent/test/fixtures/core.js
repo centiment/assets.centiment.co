@@ -53,6 +53,6 @@ export const createRecord = ({ policy = PolicyVersion, method = "banner", analyt
 });
 
 export const resolve = ({ region, record = null, gpcSignal = false }) =>
-    core.Consent.resolve({ record, region: region === null ? null : core.Region.parse(region), gpcSignal });
+    core.Consent.resolve({ record, region: core.Region.parse(region), gpcSignal });
 
 export const createConsent = ({ analytics = false, advertising = false, refused = false } = {}) => ({ choice: { analytics, advertising }, refused });

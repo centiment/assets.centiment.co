@@ -81,6 +81,8 @@
     const OptionOff = "off";
     const TagManagerIdPattern = /^GTM-[A-Z0-9]+$/;
 
+    // Cloudflare adds this cookie, with the visitor's region such as "US-CA", to its response for this file.
+    const RegionCookieName = "ce_consent_region";
     const UnknownCountry = "XX";
     const CloudflareUnknowns = [UnknownCountry, "T1"];
     const RegionPattern = /^[A-Z0-9]{2}(?:-[A-Z0-9]{1,3})?$/;
@@ -89,11 +91,6 @@
     const RecordFormatVersion = "1";
     const RecordFieldCount = 8;
     const EmptyRegionField = "-";
-
-    // The Worker replaces the quoted placeholder below with the visitor's region code, such as "US-CA".
-    // The comparison value is built from two halves so the Worker's single replace never touches it.
-    const PlacedRegion = "__CENTIMENT_CONSENT_REGION__";
-    const RegionPlaceholder = "__CENTIMENT_" + "CONSENT_REGION__";
 
     // A held script is a tag the site writes as type text/plain with a data-consent category, so it waits for consent.
     // Once released it is marked, so it runs only once.
@@ -177,7 +174,7 @@
 
         if (tagManagerOption !== null && options.tagManagerId === null) console.warn(InstallWarning.getTagManagerIdText(tagManagerOption));
 
-        visitor.region = Region.parse(PlacedRegion);
+        visitor.region = Region.parse(Cookies.read(RegionCookieName));
         visitor.regionCode = visitor.region ? visitor.region.code : null;
         visitor.gpcSignal = window.navigator.globalPrivacyControl === true;
 
@@ -258,18 +255,24 @@
     };
 
     const Region = {
+        // Cloudflare's value can come without a region and end in "-". Anything that is still not a region code counts as no region,
+        // so a changed rule shows the banner rather than dropping it in Europe.
         parse: (value) => {
-            if (value === RegionPlaceholder) return null;
+            if (value === null) return null;
 
-            const [country, stateCode = null] = RegionPattern.test(value) ? value.split("-") : [UnknownCountry];
+            const code = value.toUpperCase().replace(/-$/, "");
+
+            if (!RegionPattern.test(code)) return null;
+
+            const [country, stateCode = null] = code.split("-");
 
             if (CloudflareUnknowns.includes(country)) return { code: UnknownCountry, country: UnknownCountry, state: null };
 
-            return { code: value, country, state: stateCode };
+            return { code, country, state: stateCode };
         },
 
-        // A page the Worker did not run for gets the opt-in rules, since an error, a bypassed route or a used-up free plan reaches
-        // every visitor at once, Europeans included.
+        // A page without the region cookie gets the opt-in rules, since a Cloudflare rule that stops setting it reaches every visitor
+        // at once, Europeans included.
         getRules: (region) => {
             if (region === null) return ConsentRules.optIn;
             if (ConsentConfig.optInCountries.includes(region.country)) return ConsentRules.optIn;
@@ -335,7 +338,7 @@
 
         getNowSeconds: () => Math.floor(Date.now() / 1000),
 
-        getSavedRules: (record) => Region.getRules(record.regionCode === null ? null : Region.parse(record.regionCode)),
+        getSavedRules: (record) => Region.getRules(Region.parse(record.regionCode)),
 
         isOlderPolicy: (record) => record.policy < ConsentConfig.policyVersion,
 

@@ -7,13 +7,13 @@
  *
  */
 
-import { ScriptUrl } from "../../../../workers/consent/test/fixtures.js";
-
+export const ScriptUrl = "https://assets.centiment.co/scripts/consent/v1/consent.js";
 export const TagManagerHost = "www.googletagmanager.com";
 export const CookieName = "ce_consent";
+export const RegionCookieName = "ce_consent_region";
 export const SurveyParentDomain = ".consent-fixture.test";
 export const SurveyHost = `survey${SurveyParentDomain}`;
-export const WorkerDidNotRun = "none";
+export const NoRegionCookie = "none";
 export const PrivacyPolicyUrl = "https://www.centiment.co/legal/privacy-policy";
 
 export const AllHeldScripts = ["analytics-head-external", "analytics-head-embedded", "advertising-body-external", "advertising-body-embedded"];
@@ -51,8 +51,7 @@ export const getHeldScript = (name) => `window.heldRuns = (window.heldRuns || []
 const getAttributeText = (name, value) => (value ? ` ${name}="${value}"` : "");
 
 export const getFixturePage = (query) => {
-    const region = query.get("region");
-    const script = new URLSearchParams({ region, preconsent: query.get("preconsent") ?? "pings" });
+    const script = new URLSearchParams({ preconsent: query.get("preconsent") ?? "pings" });
     const gtm = query.get("gtm") ?? "GTM-TEST1";
     const options = `${getAttributeText("data-gtm", gtm)}${getAttributeText("data-banner", query.get("banner"))}`;
     const deferAttribute = query.get("defer") === "off" ? "" : " defer";

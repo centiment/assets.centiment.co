@@ -12,12 +12,16 @@ import {
     Consent,
     EuPage,
     expect,
+    NoRegionCookie,
     Page,
+    RegionCookieName,
+    ScriptUrl,
+    SurveyHost,
     test,
     UsPage,
-    WorkerDidNotRun,
 } from "./fixtures/index.js";
-import { UnplacedRegions } from "./fixtures/region-lists.js";
+import { NoRegionValues, UnplacedRegions } from "./fixtures/region-lists.js";
+import { ScriptSource } from "./fixtures/source.js";
 
 // The Node tests check every code in each list; these show that a page follows each list.
 
@@ -31,8 +35,8 @@ test.describe("rules by region", () => {
         }
     });
 
-    test("a US state, a country elsewhere, a visitor Cloudflare cannot place and a malformed code get the opt-out rules and no banner", async ({ page }) => {
-        for (const region of ["US-NY", "BR", "XX", "DE;alert(1)"]) {
+    test("a US state, a country elsewhere and a visitor Cloudflare cannot place get the opt-out rules and no banner", async ({ page }) => {
+        for (const region of ["US-NY", "BR", "XX"]) {
             await page.goto(Page.getUrl({ region }));
 
             expect((await Consent.get(page)).rules, region).toBe("opt-out");
@@ -40,10 +44,38 @@ test.describe("rules by region", () => {
         }
     });
 
-    test("a page where the Worker did not run gets the opt-in rules and the banner", async ({ page }) => {
-        await page.goto(Page.getUrl({ region: WorkerDidNotRun }));
+    test("a page with no region cookie, or with a value that is not a region code, gets the opt-in rules and the banner", async ({ page }) => {
+        for (const region of [NoRegionCookie, ...NoRegionValues]) {
+            await page.goto(Page.getUrl({ region }));
 
-        expect(await Consent.get(page)).toMatchObject({ rules: "opt-in", region: null, decided: false });
+            expect(await Consent.get(page), region).toMatchObject({ rules: "opt-in", region: null, decided: false });
+            await expect(Banner.get(page), region).toBeVisible();
+        }
+    });
+
+    test("the region cookie is read in any case and without a trailing -", async ({ page }) => {
+        for (const [region, code, rules] of [["us-ny", "US-NY", "opt-out"], ["fr-", "FR", "opt-in"]]) {
+            await page.goto(Page.getUrl({ region }));
+
+            expect(await Consent.get(page), region).toMatchObject({ region: code, rules });
+        }
+    });
+
+    test("the script reads the region cookie that Cloudflare sets on its own response, on its first run", async ({ page }) => {
+        await page.route(`${ScriptUrl}*`, (route) => route.fulfill({
+            headers: { "Content-Type": "application/javascript", "Set-Cookie": `${RegionCookieName}=US-NY;Domain=centiment.co;Path=/;Max-Age=3600;Secure;SameSite=Lax` },
+            body: ScriptSource,
+        }));
+        await page.goto(Page.getUrl({ region: NoRegionCookie }));
+
+        expect(await Consent.get(page)).toMatchObject({ rules: "opt-out", region: "US-NY" });
+        await expect(Banner.get(page)).toHaveCount(0);
+    });
+
+    test("a page outside centiment.co cannot read the region cookie, so it gets the opt-in rules and the banner", async ({ page }) => {
+        await page.goto(Page.getUrl({ region: "US-NY", host: SurveyHost }));
+
+        expect(await Consent.get(page)).toMatchObject({ rules: "opt-in", region: null });
         await expect(Banner.get(page)).toBeVisible();
     });
 

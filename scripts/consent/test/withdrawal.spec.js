@@ -22,6 +22,7 @@ import {
     Held,
     HubSpotConsentCookie,
     LoginCookie,
+    NoRegionCookie,
     OlderPolicyVersion,
     Page,
     Panel,
@@ -157,7 +158,7 @@ test.describe("a host outside centiment.co", () => {
             { name: "hubspotutk", value: "abc", domain: SurveyHost, path: "/" },
             { name: "session", value: "abc", domain: SurveyParentDomain, path: "/" },
         ]);
-        await page.goto(Page.getUrl({ region: "US-NY", host: SurveyHost }));
+        await page.goto(Page.getUrl({ region: NoRegionCookie, host: SurveyHost }));
         await Panel.save(page, { analytics: false });
 
         expect((await Cookies.getNames(context)).sort()).toEqual([CookieName, "session"]);

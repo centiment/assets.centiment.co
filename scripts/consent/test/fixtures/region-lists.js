@@ -22,4 +22,6 @@ export const GpcRegions = ["US-CA", "US-CO", "US-CT", "US-DE", "US-LA", "US-MD",
 
 export const GpcIgnoredRegions = ["US-NY", "US-VT", "US-AL", "US-WA", "US", "BR", "CA-ON", "XX"];
 
-export const UnplacedRegions = ["XX", "T1", "usa", ""];
+export const UnplacedRegions = ["XX", "T1", "xx", "XX-", "T1-"];
+
+export const NoRegionValues = ["", "-", "USA", "GERMANY"];

@@ -15,13 +15,13 @@ import {
     escapeRegExp,
     EuPage,
     expect,
+    NoRegionCookie,
     Page,
     Panel,
     PrivacyPolicyUrl,
     Styles,
     test,
     UsPage,
-    WorkerDidNotRun,
 } from "./fixtures/index.js";
 
 const GpcNote = "Your browser sends Global Privacy Control, so advertising cookies stay off unless you turn them on here or choose Accept all";
@@ -106,10 +106,10 @@ test.describe("GPC in the panel", () => {
         expect(await Consent.get(page)).toMatchObject({ analytics: false, advertising: false, decided: true, gpc: true });
     });
 
-    test("where the Worker did not run and the stored region is a GPC state, the panel keeps the US law wording and says the choice overrides GPC", async ({ page, context }) => {
+    test("with no region cookie and the stored region is a GPC state, the panel keeps the US law wording and says the choice overrides GPC", async ({ page, context }) => {
         await Page.withGpc(page);
         await context.addCookies([Cookies.createChoiceCookie({ method: "panel", region: "US-CA", gpc: true })]);
-        await page.goto(Page.getUrl({ region: WorkerDidNotRun }));
+        await page.goto(Page.getUrl({ region: NoRegionCookie }));
         await Page.getFooterLink(page).click();
 
         await expect(Panel.get(page).getByText(GpcOverride, { exact: true })).toBeVisible();

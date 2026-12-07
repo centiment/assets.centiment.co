@@ -22,6 +22,7 @@ import {
     Panel,
     PolicyVersion,
     PrivacyPolicyUrl,
+    RegionCookieName,
     Requests,
     TagManagerHost,
     test,
@@ -155,12 +156,12 @@ test.describe("an EU visitor before a choice", () => {
         await expect.poll(() => errors).toEqual(["Tag Manager failed"]);
     });
 
-    test("only Tag Manager is requested, no cookie is set and no held script runs", async ({ page, context, requests }) => {
+    test("only Tag Manager is requested, the script sets no cookie and no held script runs", async ({ page, context, requests }) => {
         await page.goto(EuPage);
         await Page.settle(page);
 
         expect(Requests.getForeign(requests).map((url) => url.hostname)).toEqual([TagManagerHost]);
-        expect(await context.cookies()).toEqual([]);
+        expect((await context.cookies()).map((cookie) => cookie.name)).toEqual([RegionCookieName]);
         expect(await Held.getRuns(page)).toEqual([]);
     });
 
