@@ -79,11 +79,12 @@ test.describe("rules by region", () => {
         await expect(Banner.get(page)).toBeVisible();
     });
 
-    test("Cloudflare's unknowns are reported as XX", async ({ page }) => {
+    test("Cloudflare's unknowns, an empty value and a bare - are reported as XX, with no banner", async ({ page }) => {
         for (const region of UnplacedRegions) {
             await page.goto(Page.getUrl({ region }));
 
-            expect((await Consent.get(page)).region, region).toBe("XX");
+            expect(await Consent.get(page), JSON.stringify(region)).toMatchObject({ region: "XX", rules: "opt-out" });
+            await expect(Banner.get(page), JSON.stringify(region)).toHaveCount(0);
         }
     });
 });

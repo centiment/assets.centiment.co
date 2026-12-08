@@ -255,12 +255,13 @@
     };
 
     const Region = {
-        // Cloudflare's value can come without a region and end in "-". Anything that is still not a region code counts as no region,
-        // so a changed rule shows the banner rather than dropping it in Europe.
+        // Cloudflare's value can come without a region and end in "-". An empty value means Cloudflare could not place the visitor, so it
+        // counts as XX. Anything else that is not a region code counts as no region, so a rule that writes something else shows the banner
+        // rather than dropping it in Europe.
         parse: (value) => {
             if (value === null) return null;
 
-            const code = value.toUpperCase().replace(/-$/, "");
+            const code = value.toUpperCase().replace(/-$/, "") || UnknownCountry;
 
             if (!RegionPattern.test(code)) return null;
 

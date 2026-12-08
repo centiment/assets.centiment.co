@@ -34,9 +34,9 @@ describe("Region.parse", () => {
         }
     });
 
-    it("reads Cloudflare's unknowns as XX", () => {
+    it("reads Cloudflare's unknowns, an empty value and a bare - as XX", () => {
         for (const value of UnplacedRegions) {
-            assert.deepEqual(core.Region.parse(value), { code: "XX", country: "XX", state: null }, value);
+            assert.deepEqual(core.Region.parse(value), { code: "XX", country: "XX", state: null }, JSON.stringify(value));
         }
     });
 });

@@ -155,20 +155,20 @@ A later format must keep reading version 1 records: a script that read only its 
 
 ## The region cookie
 
-Cloudflare tells the script the visitor's region in a cookie. Rules on the centiment.co zone add it to Cloudflare's responses for `v1/consent.js`, as `Set-Cookie: ce_consent_region=ES-AN;Domain=centiment.co;Path=/;Max-Age=3600;Secure;SameSite=Lax`, with the visitor's country and region, such as `US-CA`. The browser stores the cookie before the file it came with runs, so the script reads it as it starts, on the first page too. The script reads the value in any case and without a trailing `-`, and reads `XX` and `T1`, where Cloudflare cannot place the visitor, as `XX`.
+Cloudflare tells the script the visitor's region in a cookie. The centiment.co zone's rule "Consent region cookie" adds it to Cloudflare's responses for `v1/consent.js`, as `Set-Cookie: ce_consent_region=ES-AN;Domain=centiment.co;Path=/;Max-Age=3600;Secure;SameSite=Lax`, with the visitor's country and region, such as `US-CA`. The browser stores the cookie before the file it came with runs, so the script reads it as it starts, on the first page too. The script reads the value in any case and without a trailing `-`, and reads `XX` and `T1`, where Cloudflare cannot place the visitor, as `XX`. It reads an empty value or a bare `-` as `XX` too, since an empty value from the rule means Cloudflare could not place the visitor.
 
-Without the cookie, or with a value that is not a region code, the page gets the opt-in rules, and the banner unless the page sets `data-banner="off"`, so a rule that stops setting the cookie or changes its value shows the banner rather than dropping it in Europe. Visitors in the opt-out regions, such as the US, get the opt-in rules too:
+Without the cookie, or with any other value that is not a region code, the page gets the opt-in rules, and the banner unless the page sets `data-banner="off"`, so a rule that stops setting the cookie or writes something else in it shows the banner rather than dropping it in Europe. A rule that writes an empty value or a bare `-` turns the banner off for every visitor, Europeans included, so the checks below look for a region in the cookie. Visitors in the opt-out regions, such as the US, get the opt-in rules too:
 
 - on a page outside centiment.co, which cannot read the cookie;
 - on an http page, which cannot read a `Secure` cookie;
 - on a page reopened with Back or Forward more than an hour after the file was last fetched, when the browser loads the page again rather than restoring it from its back/forward cache, since Chrome and Firefox then reuse their copy of the file without asking the server, whatever its cache time;
 - on a page loaded after the browser cleared its cookies but kept the file, as a setting that clears cookies on exit does;
-- on a page that runs a copy of the file the browser kept past the cookie's hour, since that copy brings no new cookie. Keep the file's browser cache time at an hour or less, with a Cache Rule on its path, and the cookie on Cloudflare's 304 responses for the file too. Without that Cache Rule, files on this host are served with `Cache-Control: max-age=14400`, a 4-hour browser cache.
+- on a page that runs a copy of the file the browser kept past the cookie's hour, since that copy brings no new cookie. The zone's Cache Rule "Consent script browser TTL" sets the file's browser cache time to an hour. Keep it at an hour or less, and the cookie on Cloudflare's 304 responses for the file too. Without that Cache Rule, files on this host are served with `Cache-Control: max-age=14400`, a 4-hour browser cache.
 
-Before a site switches to the script, check the live file. No site switches before both checks pass:
+Before a site switches to the script, check the live file. No site switches before both checks pass, and both run again after any change to either rule:
 
-1. `curl -sI https://assets.centiment.co/scripts/consent/v1/consent.js` shows `set-cookie: ce_consent_region=` and a `cache-control` max-age of 3600 or less.
-2. The same request with `-H 'If-None-Match: <the etag from step 1, quotes included>'` answers 304 and still shows `set-cookie: ce_consent_region=`.
+1. `curl -sI https://assets.centiment.co/scripts/consent/v1/consent.js` shows `set-cookie: ce_consent_region=` followed by your region, such as `ES-AN`, not an empty value, and a `cache-control` max-age of 3600 or less.
+2. The same request with `-H 'If-None-Match: <the etag from step 1, quotes included>'` answers 304 and still shows `set-cookie: ce_consent_region=` followed by your region.
 
 ## Releasing a change
 
