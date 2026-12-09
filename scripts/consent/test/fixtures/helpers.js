@@ -229,6 +229,7 @@ export const Cookies = {
         { name: "__hs_cookie_cat_pref", value: "1:true_2:false", domain: ".centiment.co", path: "/" },
         { name: "_clck", value: "abc", domain: host, path: "/" },
         { name: "CentimentTracker", value: "abc", domain: ".centiment.co", path: "/" },
+        { name: "ph_phc_abc_posthog", value: "abc", domain: ".centiment.co", path: "/" },
         { name: "CMT-AUTH", value: "session", domain: ".centiment.co", path: "/" },
     ],
 
