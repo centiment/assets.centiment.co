@@ -59,10 +59,10 @@
         gpcRegions: ["US-CA", "US-CO", "US-CT", "US-DE", "US-LA", "US-MD", "US-MN", "US-MT", "US-NE", "US-NH", "US-NJ", "US-OR", "US-TX"],
         preconsentGoogle: PreconsentGoogle.pings,
         categoryCookies: {
-            analytics: { names: ["_ga", "hubspotutk", "__hstc", "__hssc", "__hssrc", "_clck", "_clsk", "CentimentTracker"], prefixes: ["_ga_"] },
+            analytics: { names: ["_ga", "hubspotutk", "__hstc", "__hssc", "__hssrc", "_clck", "_clsk", "CentimentTracker"], prefixes: ["_ga_", "ph_"] },
             advertising: { names: ["_fbp", "_fbc", "li_fat_id", "li_giant", "li_adsId", "__obref", "__oppref"], prefixes: ["_gcl_", "_gac_", "_uet"] },
         },
-        analyticsVendors: ["Google Analytics", "HubSpot", "Microsoft Clarity"],
+        analyticsVendors: ["Google Analytics", "HubSpot", "Microsoft Clarity", "PostHog"],
         advertisingVendors: ["Google", "Meta", "LinkedIn", "Microsoft", "OpenAI"],
     };
 
@@ -1036,6 +1036,7 @@
             rules: state.consent.rules,
             region: visitor.regionCode,
             gpc: state.consent.gpc,
+            measurementAllowed: Consent.isTagManagerAllowed(state.consent),
         }),
     };
 
@@ -1056,6 +1057,7 @@
         rules: ConsentRules.optIn,
         region: null,
         gpc: false,
+        measurementAllowed: false,
     });
 
     window.centimentConsent = Object.freeze({

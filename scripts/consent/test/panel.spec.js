@@ -103,7 +103,7 @@ test.describe("GPC in the panel", () => {
 
         await page.reload();
 
-        expect(await Consent.get(page)).toMatchObject({ analytics: false, advertising: false, decided: true, gpc: true });
+        expect(await Consent.get(page)).toMatchObject({ analytics: false, advertising: false, decided: true, gpc: true, measurementAllowed: false });
     });
 
     test("with no region cookie and the stored region is a GPC state, the panel keeps the US law wording and says the choice overrides GPC", async ({ page, context }) => {
@@ -141,6 +141,13 @@ test.describe("the panel's status and US law wording", () => {
         await expect(Panel.get(page).getByText(NotSold)).toHaveCount(0);
         await expect(Panel.get(page).getByRole("switch", { name: "Advertising" })).toHaveAccessibleDescription(/on other sites$/);
         await expect(Panel.get(page).getByText("For other privacy requests, see our Privacy policy", { exact: true })).toBeVisible();
+    });
+
+    test("the Analytics switch names every analytics vendor, PostHog included", async ({ page }) => {
+        await page.goto(EuPage);
+        await Page.getFooterLink(page).click();
+
+        await expect(Panel.get(page).getByRole("switch", { name: "Analytics" })).toHaveAccessibleDescription(/^Google Analytics, HubSpot, Microsoft Clarity and PostHog show us/);
     });
 
     test("under the US rules the panel names sharing and says Centiment does not sell for money", async ({ page }) => {

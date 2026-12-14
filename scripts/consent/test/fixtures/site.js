@@ -20,7 +20,7 @@ export const AllHeldScripts = ["analytics-head-external", "analytics-head-embedd
 export const AnalyticsHeldScripts = ["analytics-head-external", "analytics-head-embedded"];
 
 export const AdvertisingCookies = ["_gac_UA123", "_gcl_au", "_fbp", "li_fat_id", "__obref"];
-export const AnalyticsCookies = ["_ga", "_ga_ABC123", "hubspotutk", "__hstc", "_clck", "CentimentTracker"];
+export const AnalyticsCookies = ["_ga", "_ga_ABC123", "hubspotutk", "__hstc", "_clck", "CentimentTracker", "ph_phc_abc_posthog"];
 export const LoginCookie = "CMT-AUTH";
 export const HubSpotConsentCookie = "__hs_cookie_cat_pref";
 

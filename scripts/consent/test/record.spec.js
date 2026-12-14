@@ -293,7 +293,7 @@ test.describe("consent.js does not load or does not start", () => {
         await page.goto(UsPage);
         await Page.settle(page);
 
-        expect(await Consent.get(page)).toEqual({ analytics: false, advertising: false, decided: false, rules: "opt-in", region: null, gpc: false });
+        expect(await Consent.get(page)).toEqual({ analytics: false, advertising: false, decided: false, rules: "opt-in", region: null, gpc: false, measurementAllowed: false });
 
         await Consent.recordChanges(page, "analytics");
         await page.evaluate(() => {

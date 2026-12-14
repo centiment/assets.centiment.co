@@ -267,10 +267,10 @@ describe("Consent.getDeniedCategories", () => {
 });
 
 describe("Cookies.getCategoryCookies", () => {
-    const CookieNames = ["_ga", "_ga_ABC123", "_gac_UA123", "hubspotutk", "__hstc", "__hssc", "__hssrc", "__hs_opt_out", "__hs_cookie_cat_pref", "_clck", "_clsk", "CentimentTracker", "_gcl_au", "_fbp", "_fbc", "li_fat_id", "li_giant", "li_adsId", "__obref", "__oppref", "_uetsid", "CMT-AUTH", "ce_consent", "my_ga"];
+    const CookieNames = ["_ga", "_ga_ABC123", "_gac_UA123", "hubspotutk", "__hstc", "__hssc", "__hssrc", "__hs_opt_out", "__hs_cookie_cat_pref", "_clck", "_clsk", "CentimentTracker", "ph_phc_abc_posthog", "ph_opt_in_out_phc_abc", "phone_pref", "_gcl_au", "_fbp", "_fbc", "li_fat_id", "li_giant", "li_adsId", "__obref", "__oppref", "_uetsid", "CMT-AUTH", "ce_consent", "my_ga"];
 
     it("deletes each category's cookies and never the login, the choice or HubSpot's own consent cookies", () => {
-        assert.deepEqual(core.Cookies.getCategoryCookies(CookieNames, "analytics"), ["_ga", "_ga_ABC123", "hubspotutk", "__hstc", "__hssc", "__hssrc", "_clck", "_clsk", "CentimentTracker"]);
+        assert.deepEqual(core.Cookies.getCategoryCookies(CookieNames, "analytics"), ["_ga", "_ga_ABC123", "hubspotutk", "__hstc", "__hssc", "__hssrc", "_clck", "_clsk", "CentimentTracker", "ph_phc_abc_posthog", "ph_opt_in_out_phc_abc"]);
         assert.deepEqual(core.Cookies.getCategoryCookies(CookieNames, "advertising"), ["_gac_UA123", "_gcl_au", "_fbp", "_fbc", "li_fat_id", "li_giant", "li_adsId", "__obref", "__oppref", "_uetsid"]);
     });
 });
