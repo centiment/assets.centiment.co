@@ -174,6 +174,17 @@ export const Google = {
     waitForTagManager: (page) => page.waitForFunction(() => window.tagManagerRuns === 1),
 
     getTagManagerRequests: (requests) => requests.filter((url) => url.hostname === TagManagerHost),
+
+    addTagFiles: (page, ids) => page.evaluate(({ host, tagIds }) => {
+        tagIds.forEach((id) => {
+            const element = document.createElement("script");
+
+            element.src = `https://${host}/gtag/js?id=${id}&cx=c`;
+            document.head.appendChild(element);
+        });
+    }, { host: TagManagerHost, tagIds: ids }),
+
+    getOffSwitches: (page) => page.evaluate(() => Object.fromEntries(Object.entries(window).filter(([name]) => name.startsWith("ga-disable-")))),
 };
 
 export const Tags = {
