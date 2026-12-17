@@ -453,11 +453,11 @@ test.describe("the API around a decision", () => {
         await page.goto(EuPage);
         await Consent.recordChanges(page);
 
-        expect(await Consent.get(page)).toEqual({ analytics: false, advertising: false, decided: false, rules: "opt-in", region: "DE", gpc: false, measurementAllowed: true });
+        expect(await Consent.get(page)).toEqual({ analytics: false, advertising: false, decided: false, rules: "opt-in", region: "DE", gpc: false, measurementAllowed: true, recordingAllowed: false });
 
         await page.getByRole("button", { name: "Accept all" }).click();
 
-        const after = { analytics: true, advertising: true, decided: true, rules: "opt-in", region: "DE", gpc: false, measurementAllowed: true };
+        const after = { analytics: true, advertising: true, decided: true, rules: "opt-in", region: "DE", gpc: false, measurementAllowed: true, recordingAllowed: true };
 
         expect(await Consent.get(page)).toEqual(after);
         expect(await Consent.getRecordedChanges(page)).toEqual([expect.objectContaining({ decided: false }), after]);

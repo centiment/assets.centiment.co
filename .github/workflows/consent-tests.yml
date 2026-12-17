@@ -5,6 +5,7 @@ on:
     branches: [master]
     paths:
       - "scripts/consent/**"
+      - "scripts/posthog/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "playwright.config.js"
@@ -12,6 +13,7 @@ on:
   pull_request:
     paths:
       - "scripts/consent/**"
+      - "scripts/posthog/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "playwright.config.js"
