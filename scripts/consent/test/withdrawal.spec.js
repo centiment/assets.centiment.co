@@ -33,6 +33,8 @@ import {
     UsPage,
 } from "./fixtures/index.js";
 
+const GoogleTagIds = ["G-TEST1", "G-TEST2", "AW-TEST1"];
+
 const AdvertisingWithdrawnCalls = [
     ["fbq", "consent", "revoke"],
     ["clarity", "consentv2", { ad_Storage: "denied", analytics_Storage: "granted" }],
@@ -210,6 +212,34 @@ test.describe("the tags already running on the page", () => {
             ["uetq", "consent", "update", { ad_storage: "granted" }],
             ["oaiq", "consent", true],
         ]);
+    });
+
+    test("Reject all in the banner switches off every Google Analytics tag on the page, and allowing cookies in the panel switches them back on", async ({ page }) => {
+        await page.goto(EuPage);
+        await Google.addTagFiles(page, GoogleTagIds);
+        await Banner.get(page).getByRole("button", { name: "Reject all" }).click();
+
+        expect(await Google.getOffSwitches(page)).toEqual({ "ga-disable-G-TEST1": true, "ga-disable-G-TEST2": true });
+
+        await Panel.save(page, { analytics: true, advertising: true });
+
+        expect(await Google.getOffSwitches(page)).toEqual({ "ga-disable-G-TEST1": false, "ga-disable-G-TEST2": false });
+    });
+
+    test("Google Analytics stays on while either category is allowed, and goes off once both are withdrawn", async ({ page }) => {
+        await page.goto(UsPage);
+        await Google.addTagFiles(page, GoogleTagIds);
+
+        for (const { choice, isOff } of [
+            { choice: { advertising: false }, isOff: false },
+            { choice: { analytics: false, advertising: true }, isOff: false },
+            { choice: { analytics: false, advertising: false }, isOff: true },
+            { choice: { analytics: true, advertising: false }, isOff: false },
+        ]) {
+            await Panel.save(page, choice);
+
+            expect(await Google.getOffSwitches(page), JSON.stringify(choice)).toEqual({ "ga-disable-G-TEST1": isOff, "ga-disable-G-TEST2": isOff });
+        }
     });
 
     test("a tag whose consent call throws does not stop the other tags' calls, and its error still reaches the page", async ({ page }) => {

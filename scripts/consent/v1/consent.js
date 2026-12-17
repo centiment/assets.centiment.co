@@ -74,6 +74,9 @@
     const FooterLinkAction = "cookie-preferences";
     // A consent type of the script's own: every Google tag in Tag Manager is set to require it, so Reject all stops them firing.
     const GoogleTagsConsent = "ce_google_tags";
+    // Google Analytics goes on measuring by itself once its tag has fired, until window["ga-disable-<its id>"] is true.
+    const AnalyticsOffSwitchPrefix = "ga-disable-";
+    const AnalyticsTagFileSelector = 'script[src^="https://www.googletagmanager.com/gtag/js?id=G-"]';
 
     const PhoneScreen = "(max-width: 479px)";
     const SpanningBannerScreen = `${PhoneScreen}, (max-height: 499px)`;
@@ -491,6 +494,13 @@
         // Consent Mode reads the arguments object, as gtag.js pushes it, so gtag stays a plain function.
         gtag: function () {
             window.dataLayer.push(arguments);
+        },
+
+        // The ids come from the tag files on the page, so a tag whose file is still downloading is switched off too.
+        setGoogleAnalyticsAllowed: (isAllowed) => {
+            document.querySelectorAll(AnalyticsTagFileSelector).forEach((element) => {
+                window[`${AnalyticsOffSwitchPrefix}${new URL(element.src).searchParams.get("id")}`] = !isAllowed;
+            });
         },
 
         pushConsentUpdate: (choice) => {
@@ -1008,6 +1018,7 @@
         announce: (before) => {
             const after = state.consent;
 
+            Tags.runGuarded(() => Tags.setGoogleAnalyticsAllowed(Consent.isTagManagerAllowed(after)));
             Tags.runGuarded(() => Tags.gtag("consent", "update", Consent.getConsentModeState(after)));
             Tags.runGuarded(() => Tags.setHubSpotConsent(after.choice));
 
