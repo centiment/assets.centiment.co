@@ -177,7 +177,7 @@ A push to master reaches every site that loads the script, so each change goes:
 1. Run `pnpm test` and `pnpm test:browser`, and see both pass. The pull request's Consent tests check runs both again on GitHub.
 2. Merge it into master through a pull request.
 3. Once the GitHub Pages deployment has finished, purge the file from Cloudflare's cache.
-4. On master, pulled up to date, run `pnpm check:live`. It fetches the live file and compares it with `v1/consent.js`; it ends with "The live file matches v1/consent.js" only when they are the same.
+4. On master, pulled up to date, run `pnpm check:live`. It fetches the live files of this script and of `scripts/posthog` and compares them with the ones in the repository; it says "The live file matches consent/v1/consent.js" only when they are the same, and stops at the first file that differs.
 
 Rolling back a bad release: revert the commit, then purge the file from Cloudflare's cache. Visitors who already loaded the bad file keep it for as long as their browser keeps the file, under the hour the file's Cache Rule allows (see The region cookie), since a purge cannot reach a browser's own cache.
 
