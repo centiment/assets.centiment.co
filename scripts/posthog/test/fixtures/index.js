@@ -51,7 +51,7 @@ const getPageHtml = (tags) => `
                 <a href="https://app.centiment.co/auth/signup?ref=nav#signup" onclick="event.preventDefault()">Sign up free</a>
                 <a href="mailto:hello@centiment.co?subject=Hello" onclick="event.preventDefault()">Email us</a>
                 <a href="/forms?email=a@b.co#top" onclick="event.preventDefault()">Open the form</a>
-                <form onsubmit="event.preventDefault()">
+                <form action="/forms?email=a@b.co" onsubmit="event.preventDefault()">
                     <label>Email <input type="email" name="email"></label>
                     <p class="ph-no-capture" data-page-action="hidden">Hidden words</p>
                     <label>Plan <select data-ph-capture-value><option value="free">Free</option><option value="research-agent">Research Agent</option></select></label>

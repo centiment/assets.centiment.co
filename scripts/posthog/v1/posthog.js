@@ -78,8 +78,10 @@
     const AddressValuePattern = /^(?:[a-z][a-z\d+.-]*:\/\/|mailto:|tel:|[/?#])/i;
     const WholeAddressPattern = /^(?:https?:\/\/|mailto:)[^\s"<>]*$/i;
 
-    // A closing bracket ends an address inside a text, as in url(...), unless it closes one of the address's own or more of the query follows it.
-    const EmbeddedAddressPattern = /((?:https?:\/\/|mailto:)[^\s"'<>?#]*)[?#](?:\([^\s"'()<>]*\)|[^\s"')<>]|\)(?=[^\s"'(<>]*[&=]))*/gi;
+    const RelativeAddressPattern = /^[/?]/;
+
+    // A closing bracket or an apostrophe ends an address inside a text, as in url('...'), unless the bracket closes one of the address's own or more of the query follows.
+    const EmbeddedAddressPattern = /((?:https?:\/\/|mailto:)[^\s"<>?#]*)[?#](?:\([^\s"'()<>]*\)|[^\s"')<>]|[)'](?=[^\s"(<>]*[&=]))*/gi;
 
     // PostHog sends a clicked element and its parents as one string of key="value" pairs, with the quotes inside a value escaped.
     const ElementsChainKey = "$elements_chain";
@@ -151,7 +153,12 @@
             ),
         }),
 
-        cutRecordedAttribute: (_name, value) => Addresses.cutEmbedded(value),
+        // The recorder writes most addresses out in full, but not a form's action or a data attribute.
+        cutRecordedAttribute: (_name, value) => {
+            if (RelativeAddressPattern.test(value)) return Addresses.cut(value);
+
+            return Addresses.cutEmbedded(value);
+        },
 
         cutRecordedRequest: (request) => ({
             ...request,

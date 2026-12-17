@@ -60,17 +60,36 @@ describe("Addresses.cutEvent", () => {
         );
     });
 
+    it("cuts everything after an apostrophe as well", () => {
+        assert.deepEqual(
+            cutProperties({
+                inPath: "Opened https://x.co/O'Brien?email=a@b.co today",
+                inQuery: "Opened https://x.co/a?name=O'Brien&email=a@b.co today",
+                inFragment: "Opened https://x.co/a#name=O'Brien'&email=a@b.co today",
+                whole: "https://x.co/O'Brien#O'Brien",
+            }),
+            {
+                inPath: "Opened https://x.co/O'Brien today",
+                inQuery: "Opened https://x.co/a today",
+                inFragment: "Opened https://x.co/a today",
+                whole: "https://x.co/O'Brien",
+            },
+        );
+    });
+
     it("keeps the bracket that closes around an address, so a recorded style stays valid", () => {
         assert.deepEqual(
             cutProperties({
                 trace: "at load (https://x.co/a.js?build=7:1:2)",
                 style: 'src:url(https://x.co/f.eot?#iefix)format("embedded-opentype"),url(https://x.co/f.woff?v=1)format("woff")',
                 backgrounds: "background:url(https://x.co/a.png?w=1)no-repeat,url(https://x.co/b.png?w=2)",
+                quoted: "src:url('https://x.co/f.eot?#iefix')format('embedded-opentype'),url('https://x.co/f.woff?v=1')format('woff')",
             }),
             {
                 trace: "at load (https://x.co/a.js)",
                 style: 'src:url(https://x.co/f.eot)format("embedded-opentype"),url(https://x.co/f.woff)format("woff")',
                 backgrounds: "background:url(https://x.co/a.png)no-repeat,url(https://x.co/b.png)",
+                quoted: "src:url('https://x.co/f.eot')format('embedded-opentype'),url('https://x.co/f.woff')format('woff')",
             },
         );
     });
@@ -91,6 +110,15 @@ describe("Addresses.cutEvent", () => {
 
     it("drops PostHog's raw elements, which the elements chain repeats", () => {
         assert.deepEqual(cutProperties({ $elements: [{ attr__href: "/?a=1" }], $event_type: "click" }), { $event_type: "click" });
+    });
+});
+
+describe("Addresses.cutRecordedAttribute", () => {
+    it("cuts a relative address and leaves a fragment, a colour and a class list whole", () => {
+        assert.deepEqual(
+            ["/forms?email=a@b.co", "?name=Ann Lee", "#icon", "#333", "md:pt-0 text-[#333]"].map((value) => Addresses.cutRecordedAttribute("data-value", value)),
+            ["/forms", "", "#icon", "#333", "md:pt-0 text-[#333]"],
+        );
     });
 });
 
