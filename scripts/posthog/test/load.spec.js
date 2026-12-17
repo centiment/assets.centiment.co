@@ -7,7 +7,7 @@
  *
  */
 
-import { ContactQuery, Cookies, core, expect, NoRegionCookie, NothingStored, Page, PostHogPage, ScriptUrl, test } from "./fixtures/index.js";
+import { ContactQuery, Cookies, expect, NoRegionCookie, NothingStored, OtherProjectToken, Page, PostHogPage, ProjectToken, ScriptUrl, test } from "./fixtures/index.js";
 
 const expectNothingHappened = async ({ page, posthog }) => {
     await Page.settle(page);
@@ -22,18 +22,39 @@ test.describe("a page with Analytics on", () => {
         await PostHogPage.open(page, { query: `${ContactQuery}&gclid=abc123`, hash: "#pricing" });
 
         const [pageview] = await posthog.waitForEvents("$pageview", 1);
-        const { Token } = core;
 
-        expect(pageview).toMatchObject({ token: Token, $current_url: PostHogPage.getAddress(page), utm_source: "newsletter", gclid: "<masked>" });
+        expect(pageview).toMatchObject({ token: ProjectToken, $current_url: PostHogPage.getAddress(page), utm_source: "newsletter", gclid: "<masked>" });
         expect(pageview).not.toHaveProperty("$initial_person_info");
         expect(posthog.getEvents("$pageview")[0]).not.toHaveProperty("$set_once");
         await expect.poll(posthog.getStored).toEqual({
-            cookies: [`ph_opt_in_out_${Token}`, `ph_${Token}_posthog`, `ph_${Token}_posthog_cpm`],
-            localStorage: [`ph_${Token}_posthog`],
-            sessionStorage: [`ph_${Token}_posthog`, `ph_${Token}_session_registered_properties`, `ph_${Token}_window_id`],
+            cookies: [`ph_opt_in_out_${ProjectToken}`, `ph_${ProjectToken}_posthog`, `ph_${ProjectToken}_posthog_cpm`],
+            localStorage: [`ph_${ProjectToken}_posthog`],
+            sessionStorage: [`ph_${ProjectToken}_posthog`, `ph_${ProjectToken}_session_registered_properties`, `ph_${ProjectToken}_window_id`],
         });
         expect(posthog.getUncutAddresses()).toEqual([]);
     });
+
+    test("sends its events to the project its tag names", async ({ page, posthog }) => {
+        await PostHogPage.open(page, { tags: "otherProject" });
+
+        const [pageview] = await posthog.waitForEvents("$pageview", 1);
+
+        expect(pageview.token).toBe(OtherProjectToken);
+    });
+
+    for (const [name, tags] of [["no token", "noToken"], ["an empty token", "emptyToken"], ["a token of another tool", "wrongToken"]]) {
+        test(`with ${name} on the tag, loads and stores nothing and says why in the console`, async ({ page, posthog }) => {
+            const warnings = [];
+
+            page.on("console", (message) => {
+                if (message.type() === "warning") warnings.push(message.text());
+            });
+            await PostHogPage.open(page, { tags });
+
+            await expectNothingHappened({ page, posthog });
+            expect(warnings.filter((text) => text.startsWith("Centiment PostHog: "))).toEqual([expect.stringContaining("data-token")]);
+        });
+    }
 
     for (const [name, tags] of [["reversed", "reversed"], ["twice", "twice"]]) {
         test(`with the tags ${name}, sends one page view and loads the library once`, async ({ page, posthog }) => {

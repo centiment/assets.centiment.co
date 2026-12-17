@@ -10,7 +10,9 @@
 (function () {
     "use strict";
 
-    const Token = "phc_umsofo4ahnIw4UTJabXW70UilbmcF6QBL7r4MhFQ0rj";
+    const ProjectTokenPattern = /^phc_[A-Za-z0-9]+$/;
+    const TokenWarning = "Centiment PostHog: the script tag needs data-token with a PostHog project token such as phc_XXXXXXX, so PostHog does not load.";
+
     const BannerSelector = "[data-centiment-consent]";
     const NeverCaptureSelector = ".ph-no-capture";
 
@@ -42,7 +44,6 @@
             opt_out_capturing_by_default: true,
             opt_out_persistence_by_default: true,
             opt_out_capturing_persistence_type: "cookie",
-            consent_persistence_name: `ph_opt_in_out_${Token}`,
             advanced_disable_feature_flags: true,
             disable_external_dependency_loading: true,
             disable_surveys: true,
@@ -94,8 +95,13 @@
     const DroppedProperties = ["$elements"];
     const PageViewKeyPattern = /^\$(?:prev_)?pageview_/;
 
-    const CookiePrefix = "ph_";
-    const StoragePrefixes = [`ph_${Token}_`, "ph_replay_pending_buffer_"];
+    // Every project's keys, not only this page's: the sites share their cookies, and one choice covers them all.
+    const StoredKeyPattern = /^ph_(?:(?:opt_in_out_)?phc_|replay_pending_buffer_)/;
+
+    // The tag's options, filled in at the end of the script, since Node has no page.
+    const options = {
+        token: null,
+    };
 
     // An address can carry what a visitor typed into a form, so PostHog gets none of its query or fragment.
     const Addresses = {
@@ -181,7 +187,7 @@
             // Reading localStorage or sessionStorage throws where the browser blocks storage.
             try {
                 [window.localStorage, window.sessionStorage].forEach((storage) => Object.keys(storage)
-                    .filter((key) => StoragePrefixes.some((prefix) => key.startsWith(prefix)))
+                    .filter((key) => StoredKeyPattern.test(key))
                     .forEach((key) => storage.removeItem(key)));
             } catch {}
         },
@@ -190,7 +196,7 @@
         expireCookies: () => {
             document.cookie.split("; ")
                 .map((cookie) => cookie.split("=", 1)[0])
-                .filter((name) => name.startsWith(CookiePrefix) && name.includes(Token))
+                .filter((name) => StoredKeyPattern.test(name))
                 .forEach(Stored.expireCookie);
         },
 
@@ -255,8 +261,9 @@
 
             if (window.posthog.__loaded || !consent.analytics) return;
 
-            window.posthog.init(Token, {
+            window.posthog.init(options.token, {
                 ...PostHogConfig.initOptions,
+                consent_persistence_name: `ph_opt_in_out_${options.token}`,
                 before_send: Loader.prepareEvent,
                 disable_session_recording: !consent.recordingAllowed,
                 session_recording: {
@@ -290,7 +297,18 @@
 
     // In Node the tests read these sections, and the script stops before any page code.
     if (typeof window === "undefined") {
-        globalThis.__centimentPostHogCore = { Token, PostHogConfig, Addresses, Rules };
+        globalThis.__centimentPostHogCore = { PostHogConfig, Addresses, Rules };
+
+        return;
+    }
+
+    // The token is read while the script first runs, since document.currentScript is null once it has finished.
+    const tag = document.currentScript;
+
+    options.token = tag ? tag.getAttribute("data-token") : null;
+
+    if (!ProjectTokenPattern.test(options.token)) {
+        console.warn(TokenWarning);
 
         return;
     }

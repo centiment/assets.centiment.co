@@ -7,7 +7,7 @@
  *
  */
 
-import { Cookies, core, expect, NothingStored, Page, Panel, PostHogPage, test } from "./fixtures/index.js";
+import { Cookies, expect, NothingStored, OtherProjectToken, Page, Panel, PostHogPage, ProjectToken, test } from "./fixtures/index.js";
 
 const IdPattern = /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/g;
 
@@ -63,7 +63,7 @@ test.describe("a choice on the page", () => {
     test("Analytics turned off removes a replay parked in session storage", async ({ page, posthog }) => {
         await PostHogPage.open(page);
         await posthog.waitForEvents("$pageview", 1);
-        await page.evaluate((key) => sessionStorage.setItem(key, "{}"), `ph_replay_pending_buffer_${JSON.stringify([core.Token, core.Token])}`);
+        await page.evaluate((key) => sessionStorage.setItem(key, "{}"), `ph_replay_pending_buffer_${JSON.stringify([ProjectToken, ProjectToken])}`);
         await Panel.save(page, { analytics: false });
 
         await expect.poll(posthog.getStored).toEqual(NothingStored);
@@ -143,6 +143,33 @@ test.describe("a choice on another page", () => {
         await expect.poll(posthog.getStored).toEqual(NothingStored);
         expect(await Cookies.getNames(context)).toContain("_ga");
         expect(posthog.libraryRequests).toHaveLength(1);
+    });
+
+    for (const [name, options] of [["an unanswered banner", { region: "DE" }], ["a stored no", {}]]) {
+        test(`${name} removes what another Centiment site's PostHog project stored`, async ({ page, context, posthog }) => {
+            await PostHogPage.open(page, { host: "www.centiment.co" });
+            await posthog.waitForEvents("$pageview", 1);
+            await PostHogPage.open(page, { host: "try.centiment.co", tags: "otherProject" });
+            await posthog.waitForEvents("$pageview", 2);
+            await page.goto("about:blank");
+            if (!options.region) await context.addCookies([Cookies.createChoiceCookie({ analytics: false, advertising: false, region: "US-NY" })]);
+            await PostHogPage.open(page, { host: "www.centiment.co", tags: "otherProject", ...options });
+
+            await expect.poll(posthog.getStored).toEqual(NothingStored);
+        });
+    }
+
+    test("two sites with a project each give a visitor an id in each", async ({ page, posthog }) => {
+        await PostHogPage.open(page, { host: "www.centiment.co" });
+
+        const [first] = await posthog.waitForEvents("$pageview", 1);
+
+        await PostHogPage.open(page, { host: "try.centiment.co", tags: "otherProject" });
+
+        const [, second] = await posthog.waitForEvents("$pageview", 2);
+
+        expect([first.token, second.token]).toEqual([ProjectToken, OtherProjectToken]);
+        expect(second.distinct_id).not.toBe(first.distinct_id);
     });
 
     test("a visitor who goes from www to try keeps one id", async ({ page, posthog }) => {

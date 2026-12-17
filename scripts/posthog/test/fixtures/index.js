@@ -13,6 +13,8 @@ import { CountedButton, createStandIn, PostHogHosts } from "./stand-in.js";
 
 export { Banner, Cookies, core, expect, NoRegionCookie, Page, Panel, ScriptUrl };
 
+export const ProjectToken = "phc_testProject1";
+export const OtherProjectToken = "phc_testProject2";
 export const NothingStored = { cookies: [], localStorage: [], sessionStorage: [] };
 export const TypedEmail = "annabel.okafor@acme.com";
 export const SlowTimeout = 15_000;
@@ -26,13 +28,18 @@ const PostHogScriptUrl = "https://assets.centiment.co/scripts/posthog/v1/posthog
 const PagePath = "/posthog-page";
 
 const ConsentTag = `<script data-cfasync="false" src="${ScriptUrl}" defer></script>`;
-const PostHogTag = `<script data-cfasync="false" src="${PostHogScriptUrl}" defer></script>`;
+const createPostHogTag = (tokenAttribute) => `<script data-cfasync="false" src="${PostHogScriptUrl}" ${tokenAttribute} defer></script>`;
+const PostHogTag = createPostHogTag(`data-token="${ProjectToken}"`);
 
 const Tags = {
     inOrder: [ConsentTag, PostHogTag],
     reversed: [PostHogTag, ConsentTag],
     twice: [ConsentTag, PostHogTag, PostHogTag],
     postHogAlone: [PostHogTag],
+    otherProject: [ConsentTag, createPostHogTag(`data-token="${OtherProjectToken}"`)],
+    noToken: [ConsentTag, createPostHogTag("")],
+    emptyToken: [ConsentTag, createPostHogTag('data-token=""')],
+    wrongToken: [ConsentTag, createPostHogTag('data-token="GTM-ABC123"')],
 };
 
 const getPageHtml = (tags) => `

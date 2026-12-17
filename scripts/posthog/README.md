@@ -8,8 +8,12 @@ Put the tag right after the consent script's tag (see `scripts/consent/README.md
 
 ```html
 <script data-cfasync="false" src="https://assets.centiment.co/scripts/consent/v1/consent.js" data-gtm="GTM-XXXXXXX" defer></script>
-<script data-cfasync="false" src="https://assets.centiment.co/scripts/posthog/v1/posthog.js" defer></script>
+<script data-cfasync="false" src="https://assets.centiment.co/scripts/posthog/v1/posthog.js" data-token="phc_XXXXXXX" defer></script>
 ```
+
+`data-token` is the token of the PostHog project that gets the site's events, from the project's settings in PostHog. Without it, or with a value that is not such a token, PostHog does not load and the console says why.
+
+Sites can use different projects. A visitor then has a separate id in each, so PostHog cannot follow one visit across them. When Analytics is off, the script removes what any of the projects stored, since the sites share their cookies and the visitor's choice.
 
 Without the consent script on the page, PostHog never loads. Leave out `integrity`, since the file changes in place with each release. Remove any other PostHog snippet, in the page or in Tag Manager, or visits are counted twice.
 
