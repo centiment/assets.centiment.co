@@ -57,6 +57,8 @@
         ],
         optInRegions: ["CA-QC"],
         gpcRegions: ["US-CA", "US-CO", "US-CT", "US-DE", "US-LA", "US-MD", "US-MN", "US-MT", "US-NE", "US-NH", "US-NJ", "US-OR", "US-TX"],
+        // No tool records a visit in these four states. US and XX are visitors Cloudflare could not place in a state, so they may be in one.
+        unrecordedRegions: ["US-CA", "US-FL", "US-MA", "US-PA", "US", "XX"],
         preconsentGoogle: PreconsentGoogle.pings,
         categoryCookies: {
             analytics: { names: ["_ga", "hubspotutk", "__hstc", "__hssc", "__hssrc", "_clck", "_clsk", "CentimentTracker"], prefixes: ["_ga_", "ph_"] },
@@ -287,6 +289,8 @@
 
         isGpcState: (region) => region !== null && ConsentConfig.gpcRegions.includes(region.code),
 
+        isRecorded: (region) => region !== null && !ConsentConfig.unrecordedRegions.includes(region.code),
+
         isGpcCountry: (country) => ConsentConfig.gpcRegions.some((code) => code.startsWith(`${country}-`)),
 
         isPreciseForGpc: (region) =>
@@ -421,6 +425,8 @@
 
             return ConsentConfig.preconsentGoogle === PreconsentGoogle.pings;
         },
+
+        isRecordingAllowed: (consent, region) => consent.choice.analytics && Region.isRecorded(region),
 
         isSame: (one, other) =>
             one.decided === other.decided &&
@@ -1048,6 +1054,7 @@
             region: visitor.regionCode,
             gpc: state.consent.gpc,
             measurementAllowed: Consent.isTagManagerAllowed(state.consent),
+            recordingAllowed: Consent.isRecordingAllowed(state.consent, visitor.region),
         }),
     };
 
@@ -1069,6 +1076,7 @@
         region: null,
         gpc: false,
         measurementAllowed: false,
+        recordingAllowed: false,
     });
 
     window.centimentConsent = Object.freeze({

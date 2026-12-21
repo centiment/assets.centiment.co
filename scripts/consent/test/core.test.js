@@ -10,7 +10,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { core, createConsent, createRecord, googleHeldCore, MalformedRecords, NewerPolicyVersion, OlderPolicyVersion, PolicyVersion, resolve } from "./fixtures/core.js";
-import { GpcIgnoredRegions, GpcRegions, NoRegionValues, OptInRegions, OptOutRegions, UnplacedRegions } from "./fixtures/region-lists.js";
+import { GpcIgnoredRegions, GpcRegions, NoRegionValues, OptInRegions, OptOutRegions, RecordedRegions, UnplacedRegions, UnrecordedRegions } from "./fixtures/region-lists.js";
 
 const OptInStart = { rules: "opt-in", gpc: false, decided: false, refused: false, choice: { analytics: false, advertising: false }, needsGpcRecord: false, hasValidRecord: false };
 const OptOutStart = { rules: "opt-out", gpc: false, decided: false, refused: false, choice: { analytics: true, advertising: true }, needsGpcRecord: false, hasValidRecord: false };
@@ -245,6 +245,21 @@ describe("Consent.isTagManagerAllowed", () => {
         assert.equal(googleHeldCore.Consent.isTagManagerAllowed(createConsent()), false);
         assert.equal(googleHeldCore.Consent.isTagManagerAllowed(createConsent({ analytics: true })), true);
         assert.equal(googleHeldCore.Consent.isTagManagerAllowed(createConsent({ refused: true })), false);
+    });
+});
+
+describe("Consent.isRecordingAllowed", () => {
+    const isAllowed = (code, analytics) => core.Consent.isRecordingAllowed(createConsent({ analytics, advertising: true }), core.Region.parse(code));
+
+    it("never allows it in the four states or where the state is not known", () => {
+        [...UnrecordedRegions, ...UnplacedRegions, ...NoRegionValues, null].forEach((code) => assert.equal(isAllowed(code, true), false, String(code)));
+    });
+
+    it("allows it elsewhere, and only while Analytics is on", () => {
+        RecordedRegions.forEach((code) => {
+            assert.equal(isAllowed(code, true), true, code);
+            assert.equal(isAllowed(code, false), false, code);
+        });
     });
 });
 

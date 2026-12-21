@@ -17,6 +17,7 @@ export interface ConsentState {
     region: string | null;
     gpc: boolean;
     measurementAllowed: boolean;
+    recordingAllowed: boolean;
 }
 
 export interface CentimentConsent {

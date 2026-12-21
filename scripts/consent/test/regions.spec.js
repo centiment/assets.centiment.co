@@ -14,6 +14,7 @@ import {
     expect,
     NoRegionCookie,
     Page,
+    Panel,
     RegionCookieName,
     ScriptUrl,
     SurveyHost,
@@ -86,6 +87,24 @@ test.describe("rules by region", () => {
             expect(await Consent.get(page), JSON.stringify(region)).toMatchObject({ region: "XX", rules: "opt-out" });
             await expect(Banner.get(page), JSON.stringify(region)).toHaveCount(0);
         }
+    });
+});
+
+test.describe("recording by region", () => {
+    test("the API allows recording outside the four states and where the state is known, until Analytics is turned off", async ({ page }) => {
+        for (const region of ["US-CA", "US-FL", "US-MA", "US-PA", "US", "XX"]) {
+            await page.goto(Page.getUrl({ region }));
+
+            expect(await Consent.get(page), region).toMatchObject({ analytics: true, recordingAllowed: false });
+        }
+
+        await page.goto(UsPage);
+
+        expect(await Consent.get(page)).toMatchObject({ analytics: true, recordingAllowed: true });
+
+        await Panel.save(page, { analytics: false });
+
+        expect(await Consent.get(page)).toMatchObject({ analytics: false, recordingAllowed: false });
     });
 });
 
